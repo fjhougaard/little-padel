@@ -1545,9 +1545,9 @@ function g3box(){var v=[],ix=[],F=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,
     ix.push(b,b+1,b+2,b,b+2,b+3);}return g3geom(v,ix);}
 var MAT0=[0.07,0.26],MCL=[0.07,0.26],MSK=[0.22,0.36],MGL=[0.6,0.2],MHR=[0.34,0.3];
 // a shape turned around its axis from a side profile [position along, radius]
-function g3lathe(pr){var v=[],ix=[],O=16,n=pr.length,i,j;
+function g3lathe(pr,flat){var v=[],ix=[],O=flat?24:16,n=pr.length,i,j;
   for(i=0;i<n;i++){var a=pr[Math.max(0,i-1)],b=pr[Math.min(n-1,i+1)],sl=(b[1]-a[1])/((b[0]-a[0])||1e-3),y=pr[i][0],r=pr[i][1],nl=Math.hypot(1,sl);
-    for(j=0;j<=O;j++){var fa=j/O*6.2832,c=Math.cos(fa),sn=Math.sin(fa);v.push(c*r,y,sn*r,c/nl,-sl/nl,sn/nl,j/O,y);}}
+    for(j=0;j<=O;j++){var fa=j/O*6.2832,c=Math.cos(fa),sn=Math.sin(fa);if(flat)v.push(c*r,y,sn*r,c/nl,-sl/nl,sn/nl,c*r*0.5+0.5,sn*r*0.5+0.5);else v.push(c*r,y,sn*r,c/nl,-sl/nl,sn/nl,j/O,y);}}
   for(i=0;i<n-1;i++)for(j=0;j<O;j++){var p=i*(O+1)+j,q=p+O+1;ix.push(p,q,p+1,q,q+1,p+1);}return g3geom(v,ix);}
 function g3face(ch){return G3.ft[ch.name]||(G3.ft[ch.name]=g3tex(256,128,false,function(x,w,h){
   var cx=64,ey=58,sd,ex,g;x.fillStyle=ch.skin;x.fillRect(0,0,w,h);
@@ -1614,6 +1614,11 @@ function g3init(){
     G3.lLeg=g3lathe([[0,0.92],[0.3,0.98],[0.8,1.0],[1,1.02]]);
     G3.lSk=g3lathe([[0,0.6],[0.2,0.72],[0.6,0.9],[1,1]]);
     G3.lShoe=g3lathe([[0,0],[0.04,0.62],[0.16,0.92],[0.45,1],[0.72,0.95],[0.9,0.7],[0.97,0.4],[1,0]]);
+    G3.lPuck=g3lathe([[0,0],[0.001,0.8],[0.1,0.93],[0.24,1],[0.76,1],[0.9,0.93],[0.999,0.8],[1,0]],true);
+    G3.rkF=g3tex(128,128,false,function(x){var i,j;x.fillStyle='#ffffff';x.fillRect(0,0,128,128);x.fillStyle='rgba(0,0,0,.16)';x.beginPath();x.moveTo(0,128);x.quadraticCurveTo(64,40,128,96);x.lineTo(128,128);x.closePath();x.fill();
+      x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=3;x.beginPath();x.moveTo(0,122);x.quadraticCurveTo(64,36,128,90);x.stroke();
+      x.fillStyle='rgba(8,10,16,.82)';for(i=-3;i<=3;i++)for(j=-3;j<=3;j++){if(i*i+j*j>11)continue;x.beginPath();x.arc(64+i*11+(j%2?5.5:0),64+j*10,3.1,0,6.2832);x.fill();}
+      x.strokeStyle='rgb(34,38,46)';x.lineWidth=13;x.beginPath();x.arc(64,64,59,0,6.2832);x.stroke();x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=1.5;x.beginPath();x.arc(64,64,51.5,0,6.2832);x.stroke();});
     G3.rkT=g3tex(64,64,false,function(x){x.fillStyle='#fff';x.fillRect(0,0,64,64);x.fillStyle='rgba(10,14,20,.6)';var rows=[9,16,23,41,48,55],i,j;for(i=0;i<rows.length;i++)for(j=0;j<8+((i%3)*4);j++){x.beginPath();x.arc((j+0.5)*64/(8+((i%3)*4)),rows[i],2.1,0,6.2832);x.fill();}});
     G3.ballT=g3tex(64,32,false,function(x){x.fillStyle='#dcf32a';x.fillRect(0,0,64,32);x.strokeStyle='rgba(255,255,255,.92)';x.lineWidth=2.6;x.beginPath();for(var i=0;i<=64;i++){var y=16+9*Math.sin(i/64*12.566);if(i)x.lineTo(i,y);else x.moveTo(i,y);}x.stroke();});
     G3.board=g3tex(1024,128,false,function(x,w,h){var g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#16365a');g.addColorStop(1,'#081a2e');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#ffc93a';x.fillRect(0,0,w,7);x.fillRect(0,h-7,w,7);
@@ -1765,9 +1770,17 @@ function g3player(p,face){
   g3seg(G3.cyl,add(sides[0][2],Wd(lF),-0.08*R),add(sides[0][2],Wd(lF),-0.045*R),0.043*R,0.043*R,rt,trim);
   // racket: grip, throat, perforated face with a white frame
   var rkw=Wd(rk),rkc=C3((p.human&&RK[SV.rs].col)||ch.trim),wd=Math.abs(rk[2])<0.8?AZ:rvw,dd=wd[0]*rkw[0]+wd[1]*rkw[1]+wd[2]*rkw[2],wv=nrm([wd[0]-dd*rkw[0],wd[1]-dd*rkw[1],wd[2]-dd*rkw[2]]),nv=crs(rkw,wv),hnd=add(haRW,Wd(rF),0.035*R),hc=add(hnd,rkw,0.41*R);
-  g3seg(G3.cyl,add(hnd,rkw,-0.07*R),add(hnd,rkw,0.2*R),0.021*R,0.021*R,wv,dark);g3sp(add(hnd,rkw,-0.07*R),0.026*R,white);
-  g3seg(G3.tcy,add(hnd,rkw,0.31*R),add(hnd,rkw,0.17*R),0.075*R,0.017*R,wv,rkc);mat(MGL);
-  g3ell(hc,wv,0.142*R,rkw,0.172*R,nv,0.02*R,rkc);mat(MGL,G3.rkT);g3ell(hc,wv,0.154*R,rkw,0.184*R,nv,0.012*R,white);mat(MGL);
+  var TK=0.023*R,grip=[0.13,0.14,0.17],j2;
+  g3seg(G3.cyl,add(hnd,rkw,-0.075*R),add(hnd,rkw,0.2*R),0.022*R,0.024*R,wv,grip);
+  for(j2=0;j2<4;j2++)g3seg(G3.cyl,add(hnd,rkw,(-0.06+j2*0.065)*R),add(hnd,rkw,(-0.045+j2*0.065)*R),0.0235*R,0.0255*R,wv,[0.3,0.32,0.36]);
+  g3ell(add(hnd,rkw,-0.08*R),wv,0.03*R,rkw,0.016*R,nv,0.032*R,white);mat(MGL);
+  g3seg(G3.cyl,add(hnd,rkw,0.19*R),add(hnd,rkw,0.215*R),0.027*R,0.029*R,wv,rkc);mat(MGL);
+  // throat: two arms opening to the head, with the gap between them
+  for(j2=-1;j2<=1;j2+=2){g3seg(G3.cyl,add(add(hnd,rkw,0.2*R),wv,j2*0.012*R),add(add(hc,wv,j2*0.082*R),rkw,-0.125*R),0.021*R,0.018*R,nv,rkc);mat(MGL);}
+  g3ell(add(hc,rkw,-0.152*R),wv,0.1*R,rkw,0.03*R,nv,0.021*R,rkc);mat(MGL);
+  // head: a thick solid slab with a rounded edge, drilled face and a bumper strip
+  g3seg(G3.lPuck,add(hc,nv,-TK),add(hc,nv,TK),0.15*R,0.182*R,wv,rkc);mat(MGL,G3.rkF);
+  g3seg(G3.cyl,add(hc,nv,-0.006*R),add(hc,nv,0.006*R),0.1515*R,0.1835*R,wv,white);mat(MGL);
   // neck and head; the head turns to watch the ball
   var hW2=Wp(head),HR=0.15*1.22,hup=nrm(Wd([roll*0.5,pitch*0.4,1])),lk=[fw[0]+bdx*0.8,fw[1]+bdy*0.8,0];
   if(lk[0]*fw[0]+lk[1]*fw[1]<0.2)lk=fw;
