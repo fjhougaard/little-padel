@@ -1706,7 +1706,7 @@ function recPose(p,spd,m,dt,rd,T,legS){
   if(wm>0){recAdd(o,W,p.rph,wm*ww);recAdd(o,J,p.rph,wm*wj);recAdd(o,Sp,p.rph,wm*wsp);}
   return o;}
 function g3player(p,face){
-  var ch=p.ch||CHARS[0],back=p.team===0,o=getPose(p,back,back?1:-1),SC=1.3*ch.ht,bw=ch.bw*0.98,fem=!!ch.skort,T=S.t,i,sg;
+  var ch=p.ch||CHARS[0],back=p.team===0,o=getPose(p,back,back?1:-1),SC=1.3*ch.ht,bw=ch.bw*1.1,fem=!!ch.skort,T=S.t,i,sg;
   var celOn=S.cel&&!face&&(S.phase==='after'||S.phase==='over'),mine=celOn&&p.team===S.cel.team,ct=celOn?S.cel.type:-1;
   var dtR=T-(p.t3==null?T-1:p.t3);if(dtR<0||dtR>0.5||!p.j3||face){p.j3={};dtR=1;p.yaw3=null;}p.t3=T;
   var u=(T-p.swingT)/0.3,sw=u>=0&&u<1&&!celOn,e=sw?u*u*(3-2*u):0,k=p.swingKind;
@@ -1735,7 +1735,7 @@ function g3player(p,face){
   if(S.phase==='rally'&&B.live&&B.last!==p.team&&!sw&&!celOn&&!face){var ht=T-B.hitT;if(ht>=0&&ht<0.26)hop=Math.sin(ht/0.26*3.1416);}
   if(!sw&&!celOn&&!face&&as&&as.p===p&&S.phase==='rally'&&B.live)prp=clamp(1-(as.t-T-0.14)/0.5,0,1);
   jump+=hop*0.06*SC;
-  var TH=0.45,SH=0.479,UA=0.264,FA=0.255,hipW=(fem?0.095:0.09)*bw,shW=(fem?0.168:0.19)*bw;
+  var TH=0.435,SH=0.462,UA=0.264,FA=0.255,hipW=(fem?0.095:0.09)*bw,shW=(fem?0.168:0.19)*bw;
   // recorded human movement drives the joints (not during celebrations)
   var RP=(celOn||o.kneel>0.5)?null:recPose(p,spd,m,dtR>=1?0:Math.min(dtR,0.1),rd,T,1.03*SC),rf2=dtR>=1?1:1-Math.exp(-Math.min(dtR,0.05)*45),ra=RP?clamp(Math.atan2(m[0],Math.abs(m[1])),-1.1,1.1)*clamp(spd/(0.7*1.03*SC),0,1):0,rca=Math.cos(ra),rsa=Math.sin(ra);
   function rz(v){return [v[0]*rca+v[1]*rsa,-v[0]*rsa+v[1]*rca,v[2]];}
@@ -1791,27 +1791,27 @@ function g3player(p,face){
   var fw=Wd(AY),rt=Wd(AX),rvw=Wd(rv),R=SC;
   function mat(m,t){G3.last.m=m;if(t)G3.last.t=t;}
   for(i=0;i<2;i++){var lg=legs[i],hW=Wp(lg.h),kW=Wp(lg.k),fW=Wp(lg.f),sdW=Wd(lg.sd),dW=Wd(lg.d),an=add(fW,sdW,-0.04*R),tp=kneel?1.2:clamp(lg.up*2.6,0,0.85),ft=Wd(lg.ft?lg.ft:(kneel?[0,-0.2,-1]:[0,Math.cos(tp),-Math.sin(tp)])),fu=crs(rt,ft),fc=add(fW,ft,0.05*R);fc[2]=Math.max(fc[2],0.052*R);
-    g3limb(add(hW,dW,-0.03*R),kW,an,LEGR,R*bw,rt,skin,1.08);mat(MSK);
-    g3seg(G3.cyl,add(fW,sdW,-0.15*R),an,0.046*R*bw,0.049*R*bw,rt,white);g3seg(G3.cyl,add(fW,sdW,-0.15*R),add(fW,sdW,-0.128*R),0.048*R*bw,0.051*R*bw,rt,trim);
+    g3limb(add(hW,dW,0.05*R),kW,an,LEGR,R*bw*1.14,rt,skin,1.08);mat(MSK);
+    g3seg(G3.cyl,add(fW,sdW,-0.15*R),an,0.05*R*bw,0.053*R*bw,rt,white);g3seg(G3.cyl,add(fW,sdW,-0.15*R),add(fW,sdW,-0.128*R),0.052*R*bw,0.055*R*bw,rt,trim);
     // shoe: dark sole, white body, coloured toe and heel
     var heel=add(fc,ft,-0.12*R),toe=add(fc,ft,0.16*R);
     g3seg(G3.lShoe,add(heel,fu,-0.026*R),add(toe,fu,-0.026*R),0.066*R,0.03*R,rt,dark);
     g3seg(G3.lShoe,heel,toe,0.061*R,0.052*R,rt,white);mat(MGL);
     g3ell(add(add(fc,ft,0.085*R),fu,0.012*R),rt,0.054*R,ft,0.07*R,fu,0.046*R,C3(ch.shoe));mat(MGL);
     g3ell(add(add(fc,ft,-0.085*R),fu,0.016*R),rt,0.05*R,ft,0.04*R,fu,0.05*R,C3(ch.shoe));mat(MGL);
-    g3sp(add(hW,AZ,-0.03*R),0.075*R*bw,shorts);
-    if(!ch.skort){var he=add(hW,dW,TH*0.46*R),gp=[],gr=[],jj;for(jj=0;jj<5;jj++){gp.push(add(hW,dW,SHT[jj][0]*TH*R*2*0.5));gr.push([SHT[jj][1]*R*bw,SHT[jj][1]*R*bw*1.06]);}g3tube(gp,gr,rt,shorts);g3seg(G3.cyl,add(hW,dW,TH*0.43*R),he,0.101*R*bw,0.107*R*bw,rt,trim);}}
+    g3sp(add(hW,AZ,-0.035*R),0.088*R*bw,shorts);
+    if(!ch.skort){var he=add(hW,dW,TH*0.515*R),gp=[],gr=[],jj;for(jj=0;jj<5;jj++){gp.push(add(hW,dW,SHT[jj][0]*TH*R*1.12));gr.push([SHT[jj][1]*R*bw*1.24,SHT[jj][1]*R*bw*1.3]);}g3tube(gp,gr,rt,shorts);g3seg(G3.cyl,add(hW,dW,TH*0.485*R),he,0.124*R*bw,0.13*R*bw,rt,trim);}}
   var hipW3=Wp(hipC),chW=Wp(chest),spw=Wd(sp),tfw=crs(spw,rvw);
-  g3ell(add(hipW3,AZ,-0.055*R),rt,(fem?0.166:0.158)*R*bw,fw,0.1*R,AZ,0.12*R,shorts);
-  if(ch.skort){g3seg(G3.lSk,add(hipW3,AZ,-0.075*R),add(hipW3,AZ,-0.32*R),0.245*R*bw,0.19*R,rt,shorts);g3seg(G3.cyl,add(hipW3,AZ,-0.3*R),add(hipW3,AZ,-0.322*R),0.252*R*bw,0.196*R,rt,trim);}
+  g3ell(add(hipW3,AZ,-0.045*R),rt,(fem?0.175:0.175)*R*bw,fw,0.13*R,AZ,0.14*R,shorts);
+  if(ch.skort){g3seg(G3.lSk,add(hipW3,AZ,-0.075*R),add(hipW3,AZ,-0.32*R),0.25*R*bw,0.225*R,rt,shorts);g3ell(add(hipW3,AZ,-0.15*R),rt,0.212*R*bw,fw,0.165*R,AZ,0.11*R,shorts);g3seg(G3.cyl,add(hipW3,AZ,-0.3*R),add(hipW3,AZ,-0.322*R),0.257*R*bw,0.231*R,rt,trim);}
   // torso: one shaped piece wearing the painted team shirt
   var nb=add(chW,spw,0.085*R),tpp=[],trr=[],thh=[],tvv=[],jj,qq;
-  for(jj=0;jj<TORS.length;jj++){qq=TORS[jj];tpp.push([hipW3[0]+(nb[0]-hipW3[0])*qq[0],hipW3[1]+(nb[1]-hipW3[1])*qq[0],hipW3[2]+(nb[2]-hipW3[2])*qq[0]]);trr.push([qq[1]*R*bw*(fem?(qq[0]<0.2?1.07:(qq[0]<0.5?0.9:0.9)):1),qq[2]*R*(fem&&qq[0]>0.5&&qq[0]<0.85?1.1:1)]);thh.push(Wd([Math.cos(tw*qq[0]),Math.sin(tw*qq[0]),0]));tvv.push((qq[0]+0.13)/1.13);}
+  for(jj=0;jj<TORS.length;jj++){qq=TORS[jj];tpp.push([hipW3[0]+(nb[0]-hipW3[0])*qq[0],hipW3[1]+(nb[1]-hipW3[1])*qq[0],hipW3[2]+(nb[2]-hipW3[2])*qq[0]]);trr.push([qq[1]*R*bw*(fem?(qq[0]<0.2?1.07:(qq[0]<0.5?0.9:0.9)):1),qq[2]*R*1.12*(fem&&qq[0]>0.5&&qq[0]<0.85?1.1:1)]);thh.push(Wd([Math.cos(tw*qq[0]),Math.sin(tw*qq[0]),0]));tvv.push((qq[0]+0.13)/1.13);}
   g3tube(tpp,trr,thh,one,tvv);mat(MCL,g3kit(ch,back));
   var sides=[[Wp(shL),Wp(elL),Wp(haL),Wd(lU),Wd(lF)],[Wp(shR),Wp(elR),Wp(haR),Wd(rU),Wd(rF)]],haRW=sides[1][2];
   for(i=0;i<2;i++){var a=sides[i],se=add(a[0],a[3],UA*0.4*R);
-    var vp=[],vr=[];for(jj=0;jj<5;jj++){vp.push(add(a[0],a[3],SLV[jj][0]*UA*R));vr.push([SLV[jj][1]*R*bw,SLV[jj][1]*R*bw]);}g3tube(vp,vr,rt,shirt);g3seg(G3.cyl,add(a[0],a[3],UA*0.37*R),se,0.0605*R*bw,0.0605*R*bw,rt,trim);
-    g3limb(add(a[0],a[3],0.05*R),a[1],a[2],ARMR,R*bw,rt,skin,1);mat(MSK);
+    var vp=[],vr=[];for(jj=0;jj<5;jj++){vp.push(add(a[0],a[3],SLV[jj][0]*UA*R));vr.push([SLV[jj][1]*R*bw*1.12,SLV[jj][1]*R*bw*1.12]);}g3tube(vp,vr,rt,shirt);g3seg(G3.cyl,add(a[0],a[3],UA*0.37*R),se,0.068*R*bw,0.068*R*bw,rt,trim);
+    g3limb(add(a[0],a[3],0.05*R),a[1],a[2],ARMR,R*bw*1.12,rt,skin,1);mat(MSK);
     var sx0=nrm(crs(a[3],fw));if(!isFinite(sx0[0]))sx0=rt;g3ell(add(a[0],a[3],0.012*R),sx0,0.06*R*bw,a[3],0.066*R,crs(sx0,a[3]),0.058*R*bw,shirt);
     var hx=Math.abs(a[4][2])>0.9?rt:nrm(crs(a[4],AZ)),hz=crs(a[4],hx);g3ell(add(a[2],a[4],0.03*R),hx,0.024*R,a[4],0.048*R,hz,0.04*R,skin);mat(MSK);
     // fingers curled over, and a thumb
@@ -1862,8 +1862,8 @@ function g3pv(F,CY,CHh,HORr,Wd,Hd,cx,sx,sy){
 function g3bind(g){if(G3.cur===g)return;G3.cur=g;gl.bindBuffer(gl.ARRAY_BUFFER,g.vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.ib);gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);gl.vertexAttribPointer(2,2,gl.FLOAT,false,32,24);}
 var IDM=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),IDN=new Float32Array([1,0,0,0,1,0,0,0,1]);
 var FOG=[[0.60,0.80,0.90,55,150],[0.80,0.88,0.92,60,170],[0.94,0.76,0.60,50,150],[0.04,0.06,0.13,45,160],[0.76,0.84,0.93,55,160]];
-var LEGR=[0.078,0.09,0.088,0.08,0.068,0.06,0.057,0.058,0.064,0.06,0.048,0.039,0.037],ARMR=[0.046,0.054,0.052,0.047,0.042,0.039,0.038,0.04,0.043,0.039,0.034,0.029,0.028],LIMS=[0,0.15,0.35,0.55,0.75,0.88,1,1.12,1.25,1.45,1.65,1.85,2];
-var TORS=[[-0.13,0.205,0.158],[-0.02,0.19,0.145],[0.06,0.18,0.132],[0.14,0.168,0.116],[0.27,0.152,0.105],[0.42,0.145,0.1],[0.58,0.16,0.112],[0.72,0.172,0.12],[0.82,0.17,0.112],[0.9,0.135,0.095],[0.95,0.085,0.075],[1,0.055,0.055]];
+var LEGR=[0.062,0.072,0.08,0.078,0.068,0.06,0.057,0.058,0.064,0.06,0.048,0.039,0.037],ARMR=[0.046,0.054,0.052,0.047,0.042,0.039,0.038,0.04,0.043,0.039,0.034,0.029,0.028],LIMS=[0,0.15,0.35,0.55,0.75,0.88,1,1.12,1.25,1.45,1.65,1.85,2];
+var TORS=[[-0.13,0.205,0.158],[-0.02,0.192,0.147],[0.06,0.184,0.136],[0.14,0.175,0.122],[0.27,0.163,0.112],[0.42,0.158,0.108],[0.58,0.16,0.112],[0.72,0.172,0.12],[0.82,0.17,0.112],[0.9,0.135,0.095],[0.95,0.085,0.075],[1,0.055,0.055]];
 function mx3(a,b,t){return nrm([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]);}
 var SLV=[[-0.05,0.04],[0.02,0.06],[0.14,0.064],[0.28,0.06],[0.4,0.057]],SHT=[[0.1,0.06],[0.19,0.094],[0.28,0.1],[0.36,0.098],[0.46,0.098]];
 // outline of a teardrop padel racket head, as a real one: 26 wide, about 26 long, 3.8 thick
