@@ -1706,7 +1706,7 @@ function recPose(p,spd,m,dt,rd,T,legS){
   if(wm>0){recAdd(o,W,p.rph,wm*ww);recAdd(o,J,p.rph,wm*wj);recAdd(o,Sp,p.rph,wm*wsp);}
   return o;}
 function g3player(p,face){
-  var ch=p.ch||CHARS[0],back=p.team===0,o=getPose(p,back,back?1:-1),SC=1.3*ch.ht,bw=ch.bw*1.1,fem=!!ch.skort,T=S.t,i,sg;
+  var ch=p.ch||CHARS[0],back=p.team===0,o=getPose(p,back,back?1:-1),SC=1.36*ch.ht,bw=ch.bw*1.2,fem=!!ch.skort,T=S.t,i,sg;
   var celOn=S.cel&&!face&&(S.phase==='after'||S.phase==='over'),mine=celOn&&p.team===S.cel.team,ct=celOn?S.cel.type:-1;
   var dtR=T-(p.t3==null?T-1:p.t3);if(dtR<0||dtR>0.5||!p.j3||face){p.j3={};dtR=1;p.yaw3=null;}p.t3=T;
   var u=(T-p.swingT)/0.3,sw=u>=0&&u<1&&!celOn,e=sw?u*u*(3-2*u):0,k=p.swingKind;
@@ -1735,9 +1735,9 @@ function g3player(p,face){
   if(S.phase==='rally'&&B.live&&B.last!==p.team&&!sw&&!celOn&&!face){var ht=T-B.hitT;if(ht>=0&&ht<0.26)hop=Math.sin(ht/0.26*3.1416);}
   if(!sw&&!celOn&&!face&&as&&as.p===p&&S.phase==='rally'&&B.live)prp=clamp(1-(as.t-T-0.14)/0.5,0,1);
   jump+=hop*0.06*SC;
-  var TH=0.435,SH=0.462,UA=0.264,FA=0.255,hipW=(fem?0.095:0.09)*bw,shW=(fem?0.168:0.19)*bw;
+  var TH=0.4,SH=0.425,UA=0.264,FA=0.255,hipW=(fem?0.095:0.09)*bw,shW=(fem?0.168:0.19)*bw;
   // recorded human movement drives the joints (not during celebrations)
-  var RP=(celOn||o.kneel>0.5)?null:recPose(p,spd,m,dtR>=1?0:Math.min(dtR,0.1),rd,T,1.03*SC),rf2=dtR>=1?1:1-Math.exp(-Math.min(dtR,0.05)*45),ra=RP?clamp(Math.atan2(m[0],Math.abs(m[1])),-1.1,1.1)*clamp(spd/(0.7*1.03*SC),0,1):0,rca=Math.cos(ra),rsa=Math.sin(ra);
+  var RP=(celOn||o.kneel>0.5)?null:recPose(p,spd,m,dtR>=1?0:Math.min(dtR,0.1),rd,T,0.92*SC),rf2=dtR>=1?1:1-Math.exp(-Math.min(dtR,0.05)*45),ra=RP?clamp(Math.atan2(m[0],Math.abs(m[1])),-1.1,1.1)*clamp(spd/(0.7*0.92*SC),0,1):0,rca=Math.cos(ra),rsa=Math.sin(ra);
   function rz(v){return [v[0]*rca+v[1]*rsa,-v[0]*rsa+v[1]*rca,v[2]];}
   // legs: thighs swing along the direction of travel, knees fold as the leg comes through
   var b0=0.08+rd*0.36+hop*0.06,k0=0.16+rd*0.7+hop*0.14,kneel=o.kneel>0.5,legs=[],lo=0,fl=Math.max(f,mv*0.75);
@@ -1833,7 +1833,7 @@ function g3player(p,face){
   // head: thick carbon frame with a raised lip, recessed drilled face, protector over the top
   g3put(G3.rkG,hc2,wv,0.19*R,rkw,0.195*R,nv,TK,one);mat(MGL,g3rkTex(rcol));
   // neck and head; the head turns to watch the ball
-  var hW2=Wp(head),HR=0.14,hup=nrm(Wd([roll*0.5,pitch*0.4,1])),lk=[fw[0]+bdx*0.8,fw[1]+bdy*0.8,0];
+  var hW2=Wp(head),HR=0.152,hup=nrm(Wd([roll*0.5,pitch*0.4,1])),lk=[fw[0]+bdx*0.8,fw[1]+bdy*0.8,0];
   if(lk[0]*fw[0]+lk[1]*fw[1]<0.2)lk=fw;
   var hrt=nrm(crs(nrm(lk),hup)),hfw=crs(hup,hrt);hrt=sm3(p,'hr',hrt,f);hfw=crs(hup,hrt);
   function H(a,b,c){return [hW2[0]+(hrt[0]*a+hfw[0]*b+hup[0]*c)*HR,hW2[1]+(hrt[1]*a+hfw[1]*b+hup[1]*c)*HR,hW2[2]+(hrt[2]*a+hfw[2]*b+hup[2]*c)*HR];}
