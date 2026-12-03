@@ -6261,10 +6261,25 @@ function t3racket(col){
   g.traverse(function(o){if(o.isMesh)o.castShadow=true;});
   return g;
 }
+// slim the superhero base bodies toward an athletic build (bind-pose vertices pulled toward each bone's axis)
+var T3SLIM={male:{pelvis:0.92,spine_01:0.84,spine_02:0.78,spine_03:0.72,neck_01:0.74,clavicle_l:0.7,upperarm_l:0.68,lowerarm_l:0.8,thigh_l:0.8,calf_l:0.86},
+  female:{pelvis:0.95,spine_01:0.9,spine_02:0.86,spine_03:0.84,neck_01:0.82,clavicle_l:0.8,upperarm_l:0.76,lowerarm_l:0.86,thigh_l:0.86,calf_l:0.9}};
+var T3SEG={pelvis:['pelvis','spine_01'],spine_01:['spine_01','spine_02'],spine_02:['spine_02','spine_03'],spine_03:['spine_03','neck_01'],neck_01:['neck_01','Head'],clavicle_l:['clavicle_l','upperarm_l'],upperarm_l:['upperarm_l','lowerarm_l'],lowerarm_l:['lowerarm_l','hand_l'],thigh_l:['thigh_l','calf_l'],calf_l:['calf_l','foot_l']};
+function t3slim(gl,K){var J=gl.J;gl.scene.traverse(function(m){if(!m.isSkinnedMesh||!/Superhero/i.test(m.material.name||''))return;
+  var bones=m.skeleton.bones,pos=m.geometry.attributes.position,si=m.geometry.attributes.skinIndex,sw=m.geometry.attributes.skinWeight,G=['getX','getY','getZ','getW'];
+  var v=new THREE.Vector3(),a=new THREE.Vector3(),ab=new THREE.Vector3(),c=new THREE.Vector3(),d=new THREE.Vector3(),t2=new THREE.Vector3();
+  for(var i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);d.set(0,0,0);
+    for(var k=0;k<4;k++){var w=sw[G[k]](i);if(w<=0)continue;var n=bones[si[G[k]](i)].name,r=/_r$/.test(n),nn=n.replace(/_r$/,'_l'),f=K[nn],s=T3SEG[nn];if(f==null||!s)continue;
+      var A=J[r?s[0].replace(/_l$/,'_r'):s[0]],E=J[r?s[1].replace(/_l$/,'_r'):s[1]];if(!A||!E)continue;
+      a.copy(A);ab.copy(E).sub(a);var t=t2.copy(v).sub(a).dot(ab)/ab.lengthSq();t=Math.max(0,Math.min(1,t));c.copy(a).addScaledVector(ab,t);
+      d.addScaledVector(t2.copy(v).sub(c),w*(f-1));}
+    v.add(d);pos.setXYZ(i,v.x,v.y,v.z);}
+  pos.needsUpdate=true;m.geometry.computeVertexNormals();});}
+var T3LEG=0.92; // thigh bone scale: shorter legs, closer to real proportions
 function t3loaded(){
   if(T3.fail||!T3.gl.male||!T3.gl.female){T3.R=null;return;}
   // measure each body in its rest pose once
-  ['male','female'].forEach(function(k){var sc=T3.gl[k].scene;sc.updateMatrixWorld(true);var J={},v=new THREE.Vector3();sc.traverse(function(o){if(o.isBone){o.getWorldPosition(v);J[o.name]=v.clone();}});T3.gl[k].J=J;});
+  ['male','female'].forEach(function(k){var sc=T3.gl[k].scene;sc.updateMatrixWorld(true);var J={},v=new THREE.Vector3();sc.traverse(function(o){if(o.isBone){o.getWorldPosition(v);J[o.name]=v.clone();}});T3.gl[k].J=J;t3slim(T3.gl[k],T3SLIM[k]);});
   T3.ready=true;
   try{for(var i=0;i<5;i++)CT[i]=t3portrait(i);var sg=$('shop');if(sg&&sg.classList.contains('on'))renderShop($('shopMsg').textContent);}catch(e){}
 }
@@ -6288,7 +6303,7 @@ function t3body(mat,J,ch,team,fem){
       'bool shorts=!arm&&p.y<=uY.x&&p.y>uY.z;',
       'bool sock=p.y<uY.w+0.12&&p.y>uY.w+0.015;bool shoe=p.y<=uY.w+0.015;',
       'bool band=arm&&ax>uX.z-0.085&&ax<uX.z-0.035;',
-      'if(shirt){cc=uShirt;if((arm&&ax>uX.y-0.025)||(!arm&&p.y>neck-0.022))cc=uTrim;if(!arm&&ax>0.13&&ax<0.155&&p.y<uX.w)cc=uTrim;',
+      'if(shirt){cc=uShirt;if((arm&&ax>uX.y-0.025)||(!arm&&p.y>neck-0.022))cc=uTrim;if(!arm&&ax>0.11&&abs(p.z)<0.06&&p.y<uX.w)cc=uTrim;',
       '  if(!arm&&p.z<0.0&&ax<0.11&&p.y>uX.w-0.27&&p.y<uX.w-0.02){vec2 nu=vec2(p.x/0.22+0.5,(p.y-(uX.w-0.27))/0.25);cc=mix(cc,uInk,texture2D(uNum,vec2(1.0-nu.x,nu.y)).r);}',
       '  if(!arm&&p.z>0.0&&p.x<-0.04&&p.x>-0.12&&p.y>uX.w-0.06&&p.y<uX.w+0.02){vec2 nu=vec2((p.x+0.12)/0.08,(p.y-(uX.w-0.06))/0.08);cc=mix(cc,uInk,texture2D(uNum,nu).r);}',
       '  cc*=clamp(0.55+0.45*dot(diffuseColor.rgb,vec3(.3,.59,.11))/0.5,0.88,1.06);g=1.0;}',
@@ -6330,7 +6345,8 @@ function t3build(p,ch){
   // racket in the right hand
   var rk=t3racket((p.human&&RK[SV.rs].col)||ch.trim),piv=new THREE.Group();piv.add(rk);B.hand_r.add(piv);
   piv.position.set(0.0,0.085,0.02);piv.rotation.set(T3.rk?T3.rk[0]:1.57,T3.rk?T3.rk[1]:0,T3.rk?T3.rk[2]:0);
-  var outer=new THREE.Group(),inner=new THREE.Group();inner.rotation.x=Math.PI/2;inner.add(root);outer.add(inner);var sc=1.18*ch.ht;outer.scale.set(sc,sc,sc);T3.sc.add(outer);
+  ['thigh_l','thigh_r'].forEach(function(n){if(B[n])B[n].scale.setScalar(T3LEG);});root.position.y=-G.J.thigh_l.y*(1-T3LEG)*0.82;
+  var outer=new THREE.Group(),inner=new THREE.Group();inner.rotation.x=Math.PI/2;inner.add(root);outer.add(inner);var sc=1.04*ch.ht;outer.scale.set(sc,sc,sc);T3.sc.add(outer);
   var mx=new THREE.AnimationMixer(root),A={};['Idle_Loop','Walk_Loop','Jog_Fwd_Loop','Sprint_Loop','Crouch_Idle_Loop','Dance_Loop','Jump_Loop'].forEach(function(n){if(T3.clips[n]){var a=mx.clipAction(T3.clips[n]);a.play();a.setEffectiveWeight(n==='Idle_Loop'?1:0);A[n]=a;}});
   return {ch:ch.name+p.team+(p.human?SV.rs:''),o:outer,root:root,B:B,mx:mx,A:A,rest:rest,piv:piv,yaw:null,W:0,w:{}};
 }
@@ -6384,7 +6400,7 @@ function t3portrait(i,ang){
   var ch=CHARS[i],p={id:9,team:0,human:false,ch:ch,x:0,y:0},M=t3build(p,ch),R=T3.R,w=224,h=272,cam=new THREE.PerspectiveCamera(24,w/h,0.1,50),sc=new THREE.Scene();
   T3.sc.remove(M.o);sc.add(M.o);sc.add(new THREE.HemisphereLight(0xffffff,0x667788,1.0).translateZ(1));var dl=new THREE.DirectionalLight(0xfff4e6,2.2);dl.position.set(-3,-5,6);sc.add(dl);
   M.o.rotation.z=(ang==null?Math.PI*0.88:ang)+Math.PI;M.mx.update(0.6);M.o.updateMatrixWorld(true);
-  var sz=1.18*ch.ht;cam.up.set(0,0,1);cam.position.set(0.6,-6.2,1.3*sz);cam.lookAt(0,0,1.12*sz);
+  var sz=1.04*ch.ht;cam.up.set(0,0,1);cam.position.set(0.6,-6.2,1.3*sz);cam.lookAt(0,0,1.12*sz);
   var ow=R.domElement.width,oh=R.domElement.height;R.setSize(w,h,false);R.setClearColor(0,0);R.render(sc,cam);var url=R.domElement.toDataURL();R.setSize(ow,oh,false);
   return url;
 }
