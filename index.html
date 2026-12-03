@@ -1706,7 +1706,7 @@ function recPose(p,spd,m,dt,rd,T,legS){
   if(wm>0){recAdd(o,W,p.rph,wm*ww);recAdd(o,J,p.rph,wm*wj);recAdd(o,Sp,p.rph,wm*wsp);}
   return o;}
 function g3player(p,face){
-  var ch=p.ch||CHARS[0],back=p.team===0,o=getPose(p,back,back?1:-1),SC=1.36*ch.ht,bw=ch.bw*1.2,fem=!!ch.skort,T=S.t,i,sg;
+  var ch=p.ch||CHARS[0],back=p.team===0,o=getPose(p,back,back?1:-1),SC=1.33*ch.ht,bw=ch.bw*1.12,fem=!!ch.skort,T=S.t,i,sg;
   var celOn=S.cel&&!face&&(S.phase==='after'||S.phase==='over'),mine=celOn&&p.team===S.cel.team,ct=celOn?S.cel.type:-1;
   var dtR=T-(p.t3==null?T-1:p.t3);if(dtR<0||dtR>0.5||!p.j3||face){p.j3={};dtR=1;p.yaw3=null;}p.t3=T;
   var u=(T-p.swingT)/0.3,sw=u>=0&&u<1&&!celOn,e=sw?u*u*(3-2*u):0,k=p.swingKind;
@@ -1731,13 +1731,14 @@ function g3player(p,face){
   // movement seen from the body: forward/back and sideways
   var lf=-vx*sy+vy*cy,ls=vx*cy+vy*sy,m=spd>0.3?[ls/spd,lf/spd]:[0,1],amp=clamp(spd/1.1,0,1),sa0=Math.asin(clamp((0.55+0.14*spd)*(m[1]<-0.3?0.8:1)/(1.8*SC),0,0.7))*amp;
   var ph=p.run,rd=(S.phase==='rally'&&B.live&&B.last!==p.team&&!face)?1-mv:0;if(celOn)rd=0;
+  p.rdS=(p.rdS==null||dtR>=1)?rd:p.rdS+(rd-p.rdS)*(1-Math.exp(-Math.min(dtR,0.1)*7));rd=p.rdS;
   var hop=0,as=B.assign,prp=0;
   if(S.phase==='rally'&&B.live&&B.last!==p.team&&!sw&&!celOn&&!face){var ht=T-B.hitT;if(ht>=0&&ht<0.26)hop=Math.sin(ht/0.26*3.1416);}
   if(!sw&&!celOn&&!face&&as&&as.p===p&&S.phase==='rally'&&B.live)prp=clamp(1-(as.t-T-0.14)/0.5,0,1);
   jump+=hop*0.06*SC;
-  var TH=0.4,SH=0.425,UA=0.264,FA=0.255,hipW=(fem?0.095:0.09)*bw,shW=(fem?0.168:0.19)*bw;
+  var TH=0.418,SH=0.444,UA=0.264,FA=0.255,hipW=(fem?0.095:0.09)*bw,shW=(fem?0.168:0.19)*bw;
   // recorded human movement drives the joints (not during celebrations)
-  var RP=(celOn||o.kneel>0.5)?null:recPose(p,spd,m,dtR>=1?0:Math.min(dtR,0.1),rd,T,0.92*SC),rf2=dtR>=1?1:1-Math.exp(-Math.min(dtR,0.05)*45),ra=RP?clamp(Math.atan2(m[0],Math.abs(m[1])),-1.1,1.1)*clamp(spd/(0.7*0.92*SC),0,1):0,rca=Math.cos(ra),rsa=Math.sin(ra);
+  var RP=(celOn||o.kneel>0.5)?null:recPose(p,spd,m,dtR>=1?0:Math.min(dtR,0.1),rd,T,0.96*SC),rf2=dtR>=1?1:1-Math.exp(-Math.min(dtR,0.05)*45),ra=RP?clamp(Math.atan2(m[0],Math.abs(m[1])),-1.1,1.1)*clamp((spd-0.3)/(0.7*0.96*SC),0,1):0;p.raS=(p.raS==null||dtR>=1)?ra:p.raS+(ra-p.raS)*(1-Math.exp(-Math.min(dtR,0.1)*10));ra=p.raS;var rca=Math.cos(ra),rsa=Math.sin(ra);
   function rz(v){return [v[0]*rca+v[1]*rsa,-v[0]*rsa+v[1]*rca,v[2]];}
   // legs: thighs swing along the direction of travel, knees fold as the leg comes through
   var b0=0.08+rd*0.36+hop*0.06,k0=0.16+rd*0.7+hop*0.14,kneel=o.kneel>0.5,legs=[],lo=0,fl=Math.max(f,mv*0.75);
@@ -1751,14 +1752,15 @@ function g3player(p,face){
     d=sm3(p,'d'+i,d,fl);
     var thp=Math.atan2(d[1],-d[2]),sd=kneel?[0,-0.99,-0.12]:nrm([d[0]*0.5,Math.sin(thp-kn),-Math.cos(thp-kn)]);sd=sm3(p,'s'+i,sd,fl);
     var ext=TH*d[2]+SH*sd[2];if(ext<lo)lo=ext;legs.push({d:d,sd:sd,ext:ext});}
-  var hz=kneel?0.4:-lo+0.075,hipC=[0,0,hz];
+  var hz=kneel?0.4:-lo+0.075;
+  if(RP&&p.hzS!=null&&dtR<1){var hk=hz>p.hzS?22:5;hz=p.hzS+(hz-p.hzS)*(1-Math.exp(-Math.min(dtR,0.1)*hk));}p.hzS=hz;var hipC=[0,0,hz];
   for(i=0;i<2;i++){sg=i?1:-1;var L=legs[i];L.h=[sg*hipW,0,hz];L.k=add(L.h,L.d,TH);L.f=add(L.k,L.sd,SH);L.up=Math.max(0,L.f[2]-0.075);}
   // spine: leans into the run, shoulders counter-turn against the hips
   var tw=0.2*amp*Math.sin(ph)*m[1],pitch=0.05+rd*0.24+m[1]*(m[1]>0?0.2:0.07)*amp,roll=clamp(o.lean*2.4,-0.3,0.3)+m[0]*0.16*amp;
   if(RP){var rs3=rz(recV(RP,18));tw=RP[36];pitch=rs3[1]/rs3[2]+rd*0.2;roll=rs3[0]/rs3[2]+clamp(o.lean*2.4,-0.3,0.3)+m[0]*0.08*amp;}
   if(sw){if(k==='smash')tw=-0.3+e*0.7;else if(k==='lob')tw=0.1;else if(p.bh)tw=0.55-e*0.9;else tw=-0.55+e*1.05;}
   else if(prp>0)tw+=((as.z>1.9?-0.3:(as.bh?0.55:-0.55))-tw)*prp;
-  var fb=RP&&!sw?rf2:f;tw=sm3(p,'tw',tw,fb);pitch=sm3(p,'pi',pitch,fb);roll=sm3(p,'ro',roll,fb);
+  var fb=RP&&!sw?f+(rf2-f)*clamp((T-p.swingT-0.3)/0.45,0,1):f;tw=sm3(p,'tw',tw,fb);pitch=sm3(p,'pi',pitch,fb);roll=sm3(p,'ro',roll,fb);
   var sp=nrm([roll,pitch,1]),chest=add(hipC,sp,0.56),rv=[Math.cos(tw),Math.sin(tw),0],head=add(chest,nrm([roll*0.6,pitch*0.5+0.04,1]),0.2-(o.head||0)*0.5);
   var shR=add(chest,rv,shW),shL=add(chest,rv,-shW);shR[2]-=0.05;shL[2]-=0.05;
   function dir(az,el){return [Math.cos(el)*Math.cos(az),Math.cos(el)*Math.sin(az),Math.sin(el)];}
@@ -1784,7 +1786,7 @@ function g3player(p,face){
     rU=nrm([Math.sin(o.aR),0.1,-Math.cos(o.aR)]);rF=nrm([Math.sin(o.aR2),0.14,-Math.cos(o.aR2)]);rk=nrm([Math.sin(o.ra),0.14,-Math.cos(o.ra)]);
     lU=nrm([-Math.sin(o.aO),0.1,-Math.cos(o.aO)]);lF=nrm([-Math.sin(o.aO2),0.14,-Math.cos(o.aO2)]);
   }
-  var fa=RP&&!sw&&!(prp>0)?rf2:f;rU=sm3(p,'rU',rU,fa);rF=sm3(p,'rF',rF,fa);lU=sm3(p,'lU',lU,fa);lF=sm3(p,'lF',lF,fa);rk=sm3(p,'rk',rk,fa);
+  var swr=clamp((T-p.swingT-0.3)/0.45,0,1),fa=RP&&!sw&&!(prp>0)?f+(rf2-f)*swr*swr:f;rU=sm3(p,'rU',rU,fa);rF=sm3(p,'rF',rF,fa);lU=sm3(p,'lU',lU,fa);lF=sm3(p,'lF',lF,fa);rk=sm3(p,'rk',rk,fa);
   var elR=add(shR,rU,UA),haR=add(elR,rF,FA),elL=add(shL,lU,UA),haL=add(elL,lF,FA);
   // ---- build the body ----
   var skin=C3(ch.skin),skD=[skin[0]*0.9,skin[1]*0.88,skin[2]*0.86],shirt=C3(back?'#ffd23f':'#f2495f'),shorts=C3(back?'#1d3d5c':'#f4f5f8'),trim=C3(ch.trim),hair=C3(ch.hair),white=[0.97,0.97,0.98],dark=[0.1,0.11,0.13],one=[1,1,1];
@@ -1833,7 +1835,7 @@ function g3player(p,face){
   // head: thick carbon frame with a raised lip, recessed drilled face, protector over the top
   g3put(G3.rkG,hc2,wv,0.19*R,rkw,0.195*R,nv,TK,one);mat(MGL,g3rkTex(rcol));
   // neck and head; the head turns to watch the ball
-  var hW2=Wp(head),HR=0.152,hup=nrm(Wd([roll*0.5,pitch*0.4,1])),lk=[fw[0]+bdx*0.8,fw[1]+bdy*0.8,0];
+  var hW2=Wp(head),HR=0.145,hup=nrm(Wd([roll*0.5,pitch*0.4,1])),lk=[fw[0]+bdx*0.8,fw[1]+bdy*0.8,0];
   if(lk[0]*fw[0]+lk[1]*fw[1]<0.2)lk=fw;
   var hrt=nrm(crs(nrm(lk),hup)),hfw=crs(hup,hrt);hrt=sm3(p,'hr',hrt,f);hfw=crs(hup,hrt);
   function H(a,b,c){return [hW2[0]+(hrt[0]*a+hfw[0]*b+hup[0]*c)*HR,hW2[1]+(hrt[1]*a+hfw[1]*b+hup[1]*c)*HR,hW2[2]+(hrt[2]*a+hfw[2]*b+hup[2]*c)*HR];}
