@@ -7008,7 +7008,7 @@ resize();
 P[0].x=-2.5;P[0].y=-7;P[1].x=2.5;P[1].y=-7;P[2].x=-2.5;P[2].y=7;P[3].x=2.5;P[3].y=7;
 var lastTs=0,emaMs=16,slowN=0;
 function frame(ts){
-  var dt=lastTs?Math.min(0.25,(ts-lastTs)/1000):0;
+  var dt=lastTs?Math.min(0.25,(ts-lastTs)/1000)*1.12:0; // 1.12: overall game pace
   // slow phone: step the picture detail down so play stays smooth
   if(lastTs&&!S.paused&&S.phase!=='menu'&&S.phase!=='over'&&S.lite<2){emaMs=emaMs*0.95+Math.min(100,ts-lastTs)*0.05;if(emaMs>24){if(++slowN>120){S.lite++;slowN=0;emaMs=16;if(S.lite>1)resize();}}else slowN=0;}
   lastTs=ts;
